@@ -6,6 +6,7 @@
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/)
 [![uv](https://img.shields.io/badge/managed%20with-uv-6340ac.svg)](https://docs.astral.sh/uv/)
 [![Paper: IHIET-AI 2027](https://img.shields.io/badge/paper-IHIET--AI%202027-2a78d6.svg)](#citation)
+[![Supplementary material: 4TU.ResearchData](https://img.shields.io/badge/supplementary-4TU.ResearchData-c1007a.svg)](https://doi.org/10.4121/7d310454-0d45-497c-a341-0f2742b7f904)
 
 Code, model answers and analysis for the paper
 
@@ -13,6 +14,9 @@ Code, model answers and analysis for the paper
 > *What Pedestrians Lack Around the World: Auditing Street Infrastructure in Dashcam Video from 75 Cities
 > with Vision-Language Models.* Human Interaction and Emerging Technologies (IHIET-AI 2027), Palma de Mallorca,
 > Spain. Accepted for oral presentation.
+
+**Supplementary material:** [doi.org/10.4121/7d310454-0d45-497c-a341-0f2742b7f904](https://doi.org/10.4121/7d310454-0d45-497c-a341-0f2742b7f904) (4TU.ResearchData): the frames the models saw, all
+answers and ratings, the prompts and a snapshot of the code.
 
 Six open vision-language models (VLMs) from four countries, run locally on one GPU, audit pedestrian
 infrastructure in dashcam clips from 75 cities on six continents. They code each street with items from two
@@ -400,7 +404,8 @@ If you use this code or data, please cite the paper:
 }
 ```
 
-Citation metadata is also in [`CITATION.cff`](CITATION.cff).
+Citation metadata is also in [`CITATION.cff`](CITATION.cff). The supplementary material on 4TU.ResearchData can
+be cited by its DOI, [10.4121/7d310454-0d45-497c-a341-0f2742b7f904](https://doi.org/10.4121/7d310454-0d45-497c-a341-0f2742b7f904).
 
 ## Licence
 

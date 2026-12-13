@@ -12,6 +12,10 @@ authors:
     given-names: Pavlo
     affiliation: Eindhoven University of Technology
 repository-code: "https://github.com/Shaadalam9/vlm-street-audit"
+identifiers:
+  - type: doi
+    value: "10.4121/7d310454-0d45-497c-a341-0f2742b7f904"
+    description: "Supplementary material on 4TU.ResearchData"
 license: MIT
 preferred-citation:
   type: conference-paper
