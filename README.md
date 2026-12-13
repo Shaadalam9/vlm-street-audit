@@ -268,9 +268,106 @@ bash download_models.sh       # the weights at the pinned revisions (~130 GB)
 (pass model keys to fetch only some) and builds the local tokeniser Kanana needs. Gated models need their terms
 accepted on Hugging Face and `uv run --project serve hf auth login` first.
 
-Settings are in [`default.config`](default.config); to change one locally, copy it to `config` and edit that (an
-unknown setting is an error). Downloading CROWD footage needs a login to the CROWD file server: copy
-`default.secret` to `secret` and fill it in (both `config` and `secret` are ignored by git).
+### Configuration
+
+Two JSON files in the repository root hold the settings, read by
+[`src/vlm_street_audit/config.py`](src/vlm_street_audit/config.py):
+
+- **`default.config`** (tracked) holds every setting with the value used for the paper.
+- **`config`** (yours, ignored by git) is optional. Put only the settings you want to change in it; they override
+  `default.config`. A key that `default.config` does not have is an error, so a typo cannot silently fall back to
+  the default. Relative paths are taken from the repository root.
+
+```bash
+cp default.config config      # then delete what you leave unchanged, or keep it all
+```
+
+For example, a `config` that keeps footage on an external drive and skips the local CROWD drives:
+
+```json
+{
+  "video_dirs": [],
+  "bbox_dirs": [],
+  "video_download_dir": "/Volumes/data/crowd/videos"
+}
+```
+
+The analysis needs no settings changed. Only fetching footage (`fetch_data.py`, `make_snippets.py --download`)
+needs the file server and the `secret` file.
+
+<details>
+<summary><b>Every setting in <code>default.config</code></b></summary>
+
+**Data and the CROWD file server**
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `mapping` | `data/city_sample/mapping.csv` | The CROWD mapping of the sampled cities: which videos, and which daytime car segments in them, are used |
+| `file_server` | `https://files.mobility-squad.com/` | The CROWD file server, an authenticated HTTP server (not FTP) |
+| `video_aliases` | `tue4`, `tue5`, `tue3`, `tue2`, `tue1` | The server's drive aliases that hold videos, tried in this order (`v/<alias>/files/<video_id>.mp4`) |
+| `video_dirs` | four `/media/salam/crowd-tue-*/…/videos` folders | Local folders searched for `<video_id>.mp4` before downloading (the CROWD drives on lin4080); a missing folder is skipped |
+| `video_download_dir` | `data/videos` | Where downloaded videos go (deleted once cut, unless `make_snippets.py --keep-downloads`) |
+| `bbox_dirs` | `/media/salam/crowd-tue-3/…/data/bbox` | Local folders searched for YOLO track CSVs before downloading |
+| `bbox_server_folder` | `pedestrians_in-youtube/data/bbox` | The folder of track CSVs on the server, below each bbox alias |
+| `bbox_aliases` | `data` | The server's drive aliases that hold the track CSVs |
+| `bbox_download_dir` | `data/bbox` | Where downloaded track CSVs go |
+| `timeout_seconds` | `120` | Connect and read timeout for each request to the server |
+| `crawl_page_limit` | `500` | When a file is not at its expected URL, the most browse pages searched for it before giving up |
+
+**Snippets** (cutting 10 s clips from each video; see *How the clips are chosen* below)
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `snippet_length_s` | `10` | Length of each window and clip, in seconds |
+| `snippet_stride_s` | `5` | Step between candidate windows, in seconds |
+| `snippet_min_gap_s` | `30` | The best window claims its neighbours closer than this, so one event gives one snippet |
+| `snippets_ranked_per_video` | `3` | Best-ranked snippets cut per video (the clip set uses the first) |
+| `snippets_random_per_video` | `1` | Random snippets cut per video, the unbiased control |
+| `snippet_frames_fps` | `1` | Frame rate at which each snippet is saved as JPEG frames |
+| `snippet_dir` | `data/snippets` | Clips, frames and `snippets.csv` |
+| `snippet_seed` | `20260818` | Seed for the random snippets and the JAAD sample |
+
+**Semantic ranking** (SigLIP2 scores for pedestrian-relevant scenes)
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `semantic_ranking` | `true` | Rank windows by SigLIP2 margins; `false` (or `make_snippets.py --no-semantics`) ranks by packet energy only |
+| `semantic_model` | `google/siglip2-base-patch16-224` | The image–text model |
+| `semantic_prompts` | `configs/snippet_prompts.json` | The prompt groups and routine-scene prompts; changing them changes which clips the VLMs see |
+| `semantic_min_frame_gap_s` | `2` | Keyframes are at least this far apart |
+| `semantic_batch_size` | `32` | Keyframes embedded per batch |
+| `semantic_top_k` | `2` | A window's score for a prompt group is the mean of its `k` highest keyframe margins |
+| `embedding_cache_dir` | `data/embeddings` | Cache of keyframe embeddings, so a rerun does not embed again |
+
+**Clip sets and the audit**
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `clip_sets_dir` | `data/clip_sets` | The city and JAAD clip sets (`cities.csv`, `jaad.csv`) and JAAD's labels |
+| `jaad_dir` | `data/JAAD` | The JAAD dataset (annotations and frames), downloaded separately |
+| `jaad_sample_size` | `120` | JAAD clips sampled, half with a zebra crossing and half without |
+| `vlm_frames_per_clip` | `5` | Frames per clip shown to the models, evenly spaced |
+| `vlm_image_max_side` | `1280` | Longest side of each frame sent to a model, in pixels (the robustness run uses 640 through `--max-side`) |
+| `vlm_output_dir` | `outputs/vlm` | Model answers, judge ratings and analysis tables |
+| `figures_dir` | `docs/figures` | Published figures (`paper/` and `audit/` below it) |
+
+</details>
+
+**`secret`** holds the login to the CROWD file server. Copy `default.secret` to `secret` and fill it in; it is
+ignored by git, so it stays on your machine. Never commit it or paste it into an issue.
+
+```bash
+cp default.secret secret
+```
+
+| Key | Meaning |
+|---|---|
+| `ftp_username` | Your user name on the CROWD file server (required to download; the name is historical, the server is HTTP) |
+| `ftp_password` | Its password (required to download) |
+| `ftp_token` | An access token, sent with each request if the server gave you one; leave it empty otherwise |
+
+Access to the CROWD file server is given by the CROWD team. Without `secret`, everything that reads only local
+files (the analysis, cutting snippets from videos already on disk) still runs.
 
 ### The analysis from the published answers
 
