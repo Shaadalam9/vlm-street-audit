@@ -10,14 +10,16 @@
 Code, model answers and analysis for the paper
 
 > Md Shadab Alam, Alexandros Rouchitsas and Pavlo Bazilinskyy (2027).
-> *What Pedestrians Lack Around the World: Auditing Street Infrastructure in 75 Cities with On-Device
-> Vision-Language Models.* Human Interaction and Emerging Technologies (IHIET-AI 2027), Palma de Mallorca,
+> *What Pedestrians Lack Around the World: Auditing Street Infrastructure in Dashcam Video from 75 Cities
+> with Vision-Language Models.* Human Interaction and Emerging Technologies (IHIET-AI 2027), Palma de Mallorca,
 > Spain. Accepted for oral presentation.
 
 Six open vision-language models (VLMs) from four countries, run locally on one GPU, audit pedestrian
-infrastructure in dashcam clips from 75 cities on six continents. They code each street with items from two established instruments,
-the [iRAP](https://irap.org) road attributes and the MAPS-Mini streetscape audit, list what is missing, point
+infrastructure in dashcam clips from 75 cities on six continents. They code each street with items from two
+established instruments, the [iRAP](https://irap.org) road attributes and the MAPS-Mini streetscape audit, list what is missing, point
 to it in the frame and suggest a change to the street. No footage leaves the machine.
+
+Every figure in this README is clickable: it opens an interactive version (hover for values).
 
 [![What pedestrians lack in each of the 75 cities, with six of the streets](docs/figures/paper/fig1_world.png)](https://htmlpreview.github.io/?https://github.com/Shaadalam9/vlm-street-audit/blob/main/docs/figures/paper/fig1_world.html)
 
@@ -32,6 +34,7 @@ and fence, separated from the roadway. Three of six models made it, short of the
 
 - [How it works](#how-it-works)
 - [Main findings](#main-findings)
+- [Further results](#further-results)
 - [Data and materials](#data-and-materials)
 - [Models](#models)
 - [Reproducing the study](#reproducing-the-study)
@@ -96,9 +99,18 @@ An answer, abridged (Qwen3.8-27B on the Kinshasa clip of Figure 1e; the full fil
 
 Points are integers from 0 to 1000 on the named frame, x from the left and y from the top.
 
-## Main findings
+**Audit items.** Each model codes these items, from iRAP and MAPS-Mini, with these answer options:
 
-Every figure is clickable: it opens an interactive version (hover for values).
+| Part | Item (source) | Options |
+|---|---|---|
+| Road | Area type, number of lanes, median, street lighting, pedestrian fencing (iRAP) | Urban/rural; 1, 2, 3, 4+; none/painted/physical; none/some/ample; present/not present |
+| Road | Land use, traffic calming, transit stops, bike facility (MAPS-Mini) | Residential/commercial/mixed/other; present/not present; 0, 1, 2+; none/painted line/physical barrier |
+| Each side | Footway provision (iRAP) | Physical barrier; sidewalk ≥ 3 m, 1–3 m, < 1 m; informal path ≥ 1 m, < 1 m; none |
+| Each side | Obstruction (added); trip hazards (MAPS-Mini) | None/partly blocked/blocked; none/some |
+| Crossing | Reason to cross (demand); crossing facility and quality (iRAP) | Grade separated; signalised or marked, each with or without refuge; raised; refuge only; none; adequate/poor |
+| Crossing | Kerb ramps (MAPS-Mini) | Both kerbs/one kerb/none |
+
+## Main findings
 
 **The crossing item is valid where it can be checked.** On JAAD's labelled clips, the iRAP crossing-facility
 item finds marked crossings with a balanced accuracy of 0.86–0.92 for five of the six models; the smallest,
@@ -127,7 +139,18 @@ cities; the line joins the means of each quarter of the cities.
 the crossing items is lower for clips from the rest of the world (reason to cross κ = 0.23 against 0.35; the
 intervals overlap). Footway type (κ = 0.00), trip hazards and kerb ramps are not reliable in any region. On one
 Kingston market street, all six models see people walking in the road, a reason to cross and no crossing, but give
-five different answers for each footway.
+five different answers for each footway (Figures 3 and 4).
+
+**Only the two largest models are sound auditors.** The judges see 81% of the needs listed by Qwen3.8 and Gemma 4
+in the frames, against 28–31% for Molmo2, InternVL3.5 and Ministral 3, and Gemma 4's needs always follow from its
+own items; Kanana lists no needs at all (Figure 5). Rewording the prompt or halving the resolution changes few
+answers (mean κ 0.68 and 0.73); one frame (0.56) and resampling (0.50) change more.
+
+## Further results
+
+The paper prints Figures 1 and 2 and Table 1 (features present, by continent). For space, it refers to this README
+for Figures 3 to 5, the robustness table below, the audit items ([How it works](#how-it-works)), the sampled cities
+([`data/city_sample/`](data/city_sample/)) and the excluded models ([Models](#models)).
 
 [![One street in Kingston, as coded by the six models](docs/figures/paper/fig3_one_street.png)](https://htmlpreview.github.io/?https://github.com/Shaadalam9/vlm-street-audit/blob/main/docs/figures/paper/fig3_one_street.html)
 
@@ -139,28 +162,33 @@ give five different answers for each footway.
 **Figure 4.** Agreement between the six models on each item (Fleiss' κ) for clips from Europe and North America (60)
 and from the rest of the world (90). The shaded band marks agreement below 0.2.
 
-**Only the two largest models are sound auditors.** The judges see 81% of the needs listed by Qwen3.8 and Gemma 4
-in the frames, against 28–31% for Molmo2, InternVL3.5 and Ministral 3, and Gemma 4's needs always follow from its
-own items; Kanana lists no needs at all. Rewording the prompt or halving the resolution changes few answers (mean κ
-0.68 and 0.73); one frame (0.56) and resampling (0.50) change more.
-
 <p align="center"><a href="https://htmlpreview.github.io/?https://github.com/Shaadalam9/vlm-street-audit/blob/main/docs/figures/paper/fig5_models.html"><img src="docs/figures/paper/fig5_models.png" width="560" alt="The models as auditors"></a></p>
 
 **Figure 5.** The five models that listed needs, as auditors: share of their listed needs that the judges rated
 visible in the frames (mean of two judges) against the share backed by the model's own item answers.
 
+**Robustness.** Mean Cohen's κ over items and models between the main answers and each changed condition (city
+clips). Resampling compares the two temperature-0.7 runs with each other.
+
+| Change | All clips | Europe & N. America | Rest of the world | Footway item |
+|---|---|---|---|---|
+| Reworded prompt | 0.68 | 0.70 | 0.67 | 0.48 |
+| One frame instead of five | 0.56 | 0.58 | 0.54 | 0.46 |
+| Half resolution (640 px) | 0.73 | 0.73 | 0.73 | 0.69 |
+| Resampled (temperature 0.7) | 0.50 | 0.53 | 0.49 | 0.28 |
+
 All tables (with 95% intervals) are in [`outputs/vlm/analysis_audit/tables.md`](outputs/vlm/analysis_audit/tables.md).
-Further figures, each with an interactive HTML version, are in [`docs/figures/audit/`](docs/figures/audit/):
+Further figures are in [`docs/figures/audit/`](docs/figures/audit/); each name opens the interactive version:
 
 | Figure | Shows |
 |---|---|
-| [`jaad_validity`](docs/figures/audit/jaad_validity.png) | Scene facts and the crossing item against JAAD's labels, per model |
-| [`present_by_continent`](docs/figures/audit/present_by_continent.png) | Infrastructure present, by continent |
-| [`needed_by_continent`](docs/figures/audit/needed_by_continent.png) | Infrastructure needed, by continent |
-| [`country_indicators`](docs/figures/audit/country_indicators.png) | Spearman's ρ with road deaths, median age, Gini and literacy |
-| [`agreement_by_region`](docs/figures/audit/agreement_by_region.png) | Fleiss' κ per item and region, with intervals |
-| [`robustness`](docs/figures/audit/robustness.png) | Cohen's κ under each changed condition |
-| [`suggestion_quality`](docs/figures/audit/suggestion_quality.png) | Judges' ratings per auditor model |
+| [`jaad_validity`](https://htmlpreview.github.io/?https://github.com/Shaadalam9/vlm-street-audit/blob/main/docs/figures/audit/jaad_validity.html) ([PNG](docs/figures/audit/jaad_validity.png)) | Scene facts and the crossing item against JAAD's labels, per model |
+| [`present_by_continent`](https://htmlpreview.github.io/?https://github.com/Shaadalam9/vlm-street-audit/blob/main/docs/figures/audit/present_by_continent.html) ([PNG](docs/figures/audit/present_by_continent.png)) | Infrastructure present, by continent |
+| [`needed_by_continent`](https://htmlpreview.github.io/?https://github.com/Shaadalam9/vlm-street-audit/blob/main/docs/figures/audit/needed_by_continent.html) ([PNG](docs/figures/audit/needed_by_continent.png)) | Infrastructure needed, by continent |
+| [`country_indicators`](https://htmlpreview.github.io/?https://github.com/Shaadalam9/vlm-street-audit/blob/main/docs/figures/audit/country_indicators.html) ([PNG](docs/figures/audit/country_indicators.png)) | Spearman's ρ with road deaths, median age, Gini and literacy |
+| [`agreement_by_region`](https://htmlpreview.github.io/?https://github.com/Shaadalam9/vlm-street-audit/blob/main/docs/figures/audit/agreement_by_region.html) ([PNG](docs/figures/audit/agreement_by_region.png)) | Fleiss' κ per item and region, with intervals |
+| [`robustness`](https://htmlpreview.github.io/?https://github.com/Shaadalam9/vlm-street-audit/blob/main/docs/figures/audit/robustness.html) ([PNG](docs/figures/audit/robustness.png)) | Cohen's κ under each changed condition |
+| [`suggestion_quality`](https://htmlpreview.github.io/?https://github.com/Shaadalam9/vlm-street-audit/blob/main/docs/figures/audit/suggestion_quality.html) ([PNG](docs/figures/audit/suggestion_quality.png)) | Judges' ratings per auditor model |
 
 ## Data and materials
 
@@ -249,7 +277,7 @@ the paper and this README, without a GPU or the footage:
 ```bash
 uv sync
 uv run python scripts/analysis/analyse_audit.py    # tables in outputs/vlm/analysis_audit/, figures in docs/figures/audit/
-uv run python scripts/analysis/paper_figures.py    # the paper's five figures in docs/figures/paper/
+uv run python scripts/analysis/paper_figures.py    # Figures 1 to 5 in docs/figures/paper/
 git status                                          # nothing changes: the tables and figures are the published ones
 ```
 
@@ -334,7 +362,7 @@ data/
   mapping_original.csv     the sampling frame (CROWD mapping)
   city_sample/             the drawn cities and their design files
 docs/figures/
-  paper/                   the paper's six figures (PNG and interactive HTML)
+  paper/                   Figures 1 to 5 of this README (PNG and interactive HTML; the paper prints 1 and 2)
   audit/                   the further analysis figures
 outputs/vlm/
   audit*/<set>/<model>/    the model answers (main run and robustness runs; JAAD and city clips)
@@ -361,8 +389,8 @@ If you use this code or data, please cite the paper:
 ```bibtex
 @inproceedings{alam2027pedestrians,
   author    = {Alam, Md Shadab and Rouchitsas, Alexandros and Bazilinskyy, Pavlo},
-  title     = {What Pedestrians Lack Around the World: Auditing Street Infrastructure in 75 Cities
-               with On-Device Vision-Language Models},
+  title     = {What Pedestrians Lack Around the World: Auditing Street Infrastructure in Dashcam
+               Video from 75 Cities with Vision-Language Models},
   booktitle = {Human Interaction and Emerging Technologies (IHIET-AI 2027): Artificial Intelligence
                and Future Applications},
   address   = {Palma de Mallorca, Spain},

@@ -11,7 +11,8 @@
 - **Plotly for every figure.** No matplotlib or seaborn. Build figures with
   `plotly.graph_objects` or `plotly.express`, style them with `vlm_street_audit.figures.style`
   and save them with `vlm_street_audit.figures.save_figure` (HTML in `outputs/figures/`,
-  static copies through Kaleido when asked for).
+  ignored by git, and static copies through Kaleido when asked for). Published figures go to
+  `docs/figures/paper/` and `docs/figures/audit/`.
 - **uv for everything**: `uv add` / `uv remove` for dependencies (commit `uv.lock` with
   `pyproject.toml`), `uv run` to run code, `uv sync --frozen` on the GPU machine. Never bare pip.
 - **On-device models only.** All inference runs locally (vLLM, Hugging Face `transformers`,

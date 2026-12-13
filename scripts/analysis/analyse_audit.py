@@ -6,7 +6,8 @@ the judges' ratings (outputs/vlm/judge/<judge>/<auditor>/*.json), JAAD's labels 
 sample, and writes:
   outputs/vlm/analysis_audit/*.csv        every table
   outputs/vlm/analysis_audit/tables.md    the README tables, in Markdown
-  docs/figures/audit_*.html and *.png
+  docs/figures/audit/*.html and *.png     the published figures
+  outputs/figures/audit_*.html            working copies (ignored by git)
 
 - Validity: the scene facts and the crossing items against JAAD's labels.
 - Infrastructure present and needed, by continent: the consensus of the models (two
@@ -169,7 +170,7 @@ def save(fig: go.Figure, name: str, png: bool) -> None:
     fig.update_layout(title=None, margin=dict(l=10, r=10, t=30, b=10), legend_title_text="")
     save_figure(fig, name)
     published = name.removeprefix("audit_")  # docs/figures/audit/ already says it
-    save_figure(fig, published, directory=FIGURES)
+    save_figure(fig, published, directory=FIGURES, embed_plotly=True)  # README links it through htmlpreview
     if png:
         fig.write_image(FIGURES / f"{published}.png", width=1100, height=fig.layout.height or 500, scale=2)
 
